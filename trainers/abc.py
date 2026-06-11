@@ -147,8 +147,27 @@ class AbstractBaseTrainer(ABC):
         return self.models
 
     def _load_models_to_device(self):
-        for model in self.models.values():
+        import time
+        import torch
+
+        for name, model in self.models.items():
+            # text_encoder 在 main.py 中单独移动，避免这里卡住
+            if name == "text_encoder":
+                print("[DEBUG] skip moving text_encoder in trainer", flush=True)
+                continue
+
+            print(f"[DEBUG] moving model to device: {name}", flush=True)
+
+            t0 = time.time()
             model.to(self.device)
+
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+
+            print(
+                f"[DEBUG] moved model to device: {name}, time={time.time() - t0:.2f}s",
+                flush=True
+            )
 
     def _to_train_mode(self, keys=None):
         keys = keys if keys else self.models.keys()

@@ -6,11 +6,12 @@ from data.fashion200k import Fashion200kDataset, Fashion200kTestDataset, Fashion
 from data.shoes import ShoesDataset, ShoesTestDataset, ShoesTestQueryDataset
 from data.collate_fns import PaddingCollateFunction, PaddingCollateFunctionTest, BertPaddingCollateFunction, BertPaddingCollateFunctionTest
 from language import AbstractBaseVocabulary
-
+from data.cirr import CIRRDataset, CIRRTestDataset, CIRRTestQueryDataset
 DEFAULT_VOCAB_PATHS = {
     **dict.fromkeys(FashionIQDataset.all_codes(), FashionIQDataset.vocab_path()),
     **dict.fromkeys(ShoesDataset.all_codes(), ShoesDataset.vocab_path()),
-    **dict.fromkeys(Fashion200kDataset.all_codes(), Fashion200kDataset.vocab_path())
+    **dict.fromkeys(Fashion200kDataset.all_codes(), Fashion200kDataset.vocab_path()),
+    **dict.fromkeys(CIRRDataset.all_codes(), CIRRDataset.vocab_path()),
 }
 
 def train_dataset_factory(transforms, config):
@@ -33,6 +34,13 @@ def train_dataset_factory(transforms, config):
     elif Fashion200kDataset.code() in dataset_code:
         dataset = Fashion200kDataset(split='train', clothing_type=None, img_transform=image_transform,
                                      text_transform=text_transform)
+    elif CIRRDataset.code() in dataset_code:
+        dataset = CIRRDataset(
+            split="train",
+            clothing_type=None,
+            img_transform=image_transform,
+            text_transform=text_transform,
+        )
     else:
         raise ValueError("There's no {} dataset".format(dataset_code))
 
@@ -68,6 +76,21 @@ def test_dataset_factory(transforms, config, split='val'):
                                                         img_transform=image_transform, text_transform=text_transform),
             "query": Fashion200kTestQueryDataset(split=split, clothing_type=None,
                                                         img_transform=image_transform, text_transform=text_transform)
+        }
+    elif CIRRDataset.code() in dataset_code:
+        test_datasets[CIRRDataset.code()] = {
+            "samples": CIRRTestDataset(
+                split=split,
+                clothing_type=None,
+                img_transform=image_transform,
+                text_transform=text_transform,
+            ),
+            "query": CIRRTestQueryDataset(
+                split=split,
+                clothing_type=None,
+                img_transform=image_transform,
+                text_transform=text_transform,
+            ),
         }
     if len(test_datasets) == 0:
         raise ValueError("There's no {} dataset".format(dataset_code))
